@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: Is the user authenticated?
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper: Is the user active (not deactivated)?
+    function isActiveUser() {
+      return isAuthenticated() && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status != 'deactivated';
+    }
+
+    // Helper: Is the user an admin?
+    function isAdmin() {
+      return isAuthenticated() && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // --- Users Collection ---
+    match /users/{userId} {
+      // Users can read any user profile, but can only write (update/create) their own document
+      allow read: if isAuthenticated();
+      // Allowing self-registration or admin updates
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+
+    // --- Quizzes Collection ---
+    match /quizzes/{quizId} {
+      // Anyone authenticated must be active to read active quizzes
+      allow read: if isActiveUser();
+      // Only admins can write (create, update, delete) quizzes
+      allow write: if isAdmin();
+    }
+
+    // --- Categories Collection ---
+    match /categories/{categoryId} {
+      // Anyone authenticated must be active to read categories
+      allow read: if isActiveUser();
+      // Only admins can write categories
+      allow write: if isAdmin();
+    }
+
+    // --- Scores Collection ---
+    match /scores/{scoreId} {
+      // Active users can read score entries (leaderboard rankings)
+      allow read: if isActiveUser();
+      // Active users can submit scores (create), but only scores of their own uid
+      // Admins (or sweepers) might update/delete them
+      allow create: if isActiveUser() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

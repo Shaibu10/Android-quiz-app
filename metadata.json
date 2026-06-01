@@ -1,0 +1,6 @@
+{
+  "name": "Digital Home Quiz",
+  "description": "A premium, minimalist real-time quiz platform styled in a Digital Home, high-contrast theme featuring full administrative tools and live leaderboard calculation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
